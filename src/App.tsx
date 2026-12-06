@@ -477,9 +477,7 @@ function usePageParallax() {
 export default function App() {
   useSmoothWheel();
   usePageParallax();
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    return localStorage.getItem("theme") === "dark";
-  });
+  const [hoverDarkEnabled, setHoverDarkEnabled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
 
@@ -510,76 +508,81 @@ export default function App() {
     key: number;
   } | null>(null);
 
-  // In dark mode: base theme is dark, hovering inverts to light
-  // In light mode: base theme is light, hovering inverts to dark
-  const eduIsDark = isDarkMode ? !isEduHovered : isEduHovered;
-  const skillsIsDark = isDarkMode ? !isSkillsHovered : isSkillsHovered;
-  const certIsDark = isDarkMode ? !isCertHovered : isCertHovered;
+  // The page always stays light; only the optional section-hover effect can darken it.
+  const eduIsDark = hoverDarkEnabled && isEduHovered;
+  const skillsIsDark = hoverDarkEnabled && isSkillsHovered;
+  const certIsDark = hoverDarkEnabled && isCertHovered;
 
   const handleEduMouseEnter = (e: React.MouseEvent<HTMLElement>) => {
     setActiveSection("education");
+    if (!hoverDarkEnabled || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = !isDarkMode;
+    const targetIsDark = true;
     setEduRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsEduHovered(true);
   };
 
   const handleEduMouseLeave = (e: React.MouseEvent<HTMLElement>) => {
+    if (!hoverDarkEnabled || !isEduHovered) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = isDarkMode;
+    const targetIsDark = false;
     setEduRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsEduHovered(false);
   };
 
   const handleSkillsMouseEnter = (e: React.MouseEvent<HTMLElement>) => {
     setActiveSection("skills");
+    if (!hoverDarkEnabled || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = !isDarkMode;
+    const targetIsDark = true;
     setSkillsRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsSkillsHovered(true);
   };
 
   const handleSkillsMouseLeave = (e: React.MouseEvent<HTMLElement>) => {
+    if (!hoverDarkEnabled || !isSkillsHovered) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = isDarkMode;
+    const targetIsDark = false;
     setSkillsRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsSkillsHovered(false);
   };
 
   const handleCertMouseEnter = (e: React.MouseEvent<HTMLElement>) => {
     setActiveSection("certifications");
+    if (!hoverDarkEnabled || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = !isDarkMode;
+    const targetIsDark = true;
     setCertRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsCertHovered(true);
   };
 
   const handleCertMouseLeave = (e: React.MouseEvent<HTMLElement>) => {
+    if (!hoverDarkEnabled || !isCertHovered) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const targetIsDark = isDarkMode;
+    const targetIsDark = false;
     setCertRipple({ x, y, isDark: targetIsDark, key: Date.now() });
     setIsCertHovered(false);
   };
 
-  // Reset ripples and hover states cleanly when toggling global theme
+  // Clear hover states and ripple layers when the optional effect is toggled.
   useEffect(() => {
     setIsEduHovered(false);
     setEduRipple(null);
@@ -587,7 +590,7 @@ export default function App() {
     setSkillsRipple(null);
     setIsCertHovered(false);
     setCertRipple(null);
-  }, [isDarkMode]);
+  }, [hoverDarkEnabled]);
 
   useEffect(() => {
     const sections = ["home", "about", "projects", "education", "skills", "certifications", "contact"];
@@ -610,18 +613,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark-mode");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark-mode");
-      localStorage.setItem("theme", "light");
-    }
-  }, [isDarkMode]);
+    // Ignore preferences saved by older versions of the portfolio.
+    document.documentElement.classList.remove("dark-mode");
+  }, []);
 
-  const toggleDarkMode = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDarkMode((prev) => !prev);
+  const toggleHoverDark = () => {
+    setHoverDarkEnabled((previous) => !previous);
   };
 
   const toggleMobileMenu = () => {
@@ -648,15 +645,15 @@ export default function App() {
           <a href="#contact" className={activeSection === "contact" ? "nav-active" : ""}>Contact</a>
         </div>
         <div className="topbar-actions">
-          <a
+          <button
+            type="button"
             className="availability"
-            href="#darkmode"
-            onClick={toggleDarkMode}
-            title="Toggle Dark / Light Mode"
-            role="button"
+            onClick={toggleHoverDark}
+            aria-label="Toggle section hover effect"
+            aria-pressed={hoverDarkEnabled}
           >
             // ANUJ.DUBEY( )
-          </a>
+          </button>
           <button
             className="mobile-menu-btn"
             onClick={toggleMobileMenu}
@@ -726,6 +723,8 @@ export default function App() {
             >
               Behance <Arrow />
             </a>
+            <a href="https://www.blogger.com/profile/11978032470831361568" target="_blank" rel="noreferrer">Blogs <Arrow /></a>
+            <a href="https://www.instagram.com/ajwain_dubey/" target="_blank" rel="noreferrer">Instagram <Arrow /></a>
 
             <a
               href="/assets/Anuj_Dubey_Resume.pdf"
@@ -1084,6 +1083,8 @@ export default function App() {
               >
                 be
               </a>
+              <a href="https://www.blogger.com/profile/11978032470831361568" aria-label="Blogs" target="_blank" rel="noreferrer">bl</a>
+              <a href="https://www.instagram.com/ajwain_dubey/" aria-label="Instagram" target="_blank" rel="noreferrer">ig</a>
               <a
                 href="mailto:i.anujdubey@gmail.com"
                 aria-label="Email"

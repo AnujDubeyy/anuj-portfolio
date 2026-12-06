@@ -2421,3 +2421,43 @@ footer#contact {
 .github-activity .github-sticker:hover {transform:translateY(-3px);}
 @media(max-width:768px){.github-activity .github-sticker{max-width:130px;}}
 @media(prefers-reduced-motion:reduce){.github-activity .github-sticker:hover{transform:none;}}
+
+
+/* The monitor is a free-standing collage, not a boxed card. Its outer frame
+   is baked into the supplied bitmap, so crop it and blend the paper into
+   the portfolio's existing dot-paper surface. */
+.github-activity {
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 34px;
+}
+.github-activity .github-sticker {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  isolation: auto;
+  mix-blend-mode: multiply;
+}
+.github-activity .github-sticker img {
+  clip-path: inset(2% 5% 2% 2%);
+  display: block;
+  width: 100%;
+  height: auto;
+  border: none;
+  box-shadow: none;
+}
+.github-activity .github-sticker:focus-visible {outline: 2px solid var(--ink);outline-offset: 3px;}
+.github-panel {padding-left: 17px;}
+.availability {background: transparent;color: inherit;font-family: inherit;}
+.availability[aria-pressed="true"] {border-color: #d8ff24;}
+.availability:focus-visible {outline: 2px solid #d8ff24;outline-offset: 3px;}
+.footer-socials {flex-wrap: wrap;row-gap: 10px;}
+@media (max-width: 768px) {
+  .github-activity {grid-template-columns: 1fr;gap: 10px;padding: 18px;}
+  .github-activity .github-sticker {max-width: 130px;}
+  .github-panel {padding-left: 0;}
+}
