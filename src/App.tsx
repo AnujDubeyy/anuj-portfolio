@@ -185,7 +185,133 @@ function ProjectCard({ project }: { project: (typeof projects)[number] }) {
   );
 }
 
+function FooterSignature() {
+  const stage = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const render = () => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      const viewport = window.innerHeight;
+      const progress = motion.matches ? 1 : Math.max(0, Math.min(1,
+        (viewport - rect.top) / Math.max(1, Math.min(rect.height, viewport))
+      ));
+      const remaining = (1 - progress) ** 2;
+      el.style.setProperty("--signature-shift", `${remaining * 42}px`);
+      el.style.setProperty("--globe-shift", `${remaining * 76}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    render();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    motion.addEventListener("change", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      motion.removeEventListener("change", schedule);
+    };
+  }, []);
+
+  return (
+    <div className="footer-signature" ref={stage}>
+      <svg className="footer-wordmark" viewBox="0 0 1200 258" role="img" aria-label="Anuj Dubey">
+        <text x="600" y="224" textAnchor="middle" textLength="1180" lengthAdjust="spacingAndGlyphs">ANUJ DUBEY.</text>
+      </svg>
+      <svg className="footer-wireframe" viewBox="0 0 1200 142" fill="none" aria-hidden="true">
+        <g stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke">
+          <path d="M 20 142 Q 600 -140 1180 142" />
+          <path d="M 195 142 Q 600 -140 1005 142" />
+          <path d="M 360 142 Q 600 -140 840 142" />
+          <path d="M 520 142 Q 600 -140 680 142" />
+          <path d="M 600 1 V 142" />
+          <path d="M 170 78 Q 600 145 1030 78" />
+          <path d="M 52 127 Q 600 175 1148 127" />
+          <path d="M 370 27 Q 600 65 830 27" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+// Ease discrete mouse-wheel steps; leave touch, trackpads, zoom and keyboard native.
+function useSmoothWheel() {
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let frame = 0;
+    let target = window.scrollY;
+    let lastTime = 0;
+    const stop = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      lastTime = 0;
+    };
+    const tick = (time: number) => {
+      const elapsed = lastTime ? Math.min(48, time - lastTime) : 16;
+      lastTime = time;
+      const current = window.scrollY;
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      target = Math.min(max, Math.max(0, target));
+      const distance = target - current;
+      if (Math.abs(distance) < 2) {
+        window.scrollTo({ top: target, behavior: "instant" });
+        frame = 0;
+        lastTime = 0;
+        return;
+      }
+      const step = distance * (1 - Math.exp(-elapsed / 82));
+      window.scrollTo({ top: current + Math.sign(distance) * Math.max(1, Math.abs(step)), behavior: "instant" });
+      frame = requestAnimationFrame(tick);
+    };
+    const wheel = (e: WheelEvent) => {
+      const discrete = e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 80 && Number.isInteger(e.deltaY));
+      if (motion.matches || !pointer.matches || !discrete || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > 0 || !e.cancelable || e.defaultPrevented) {
+        stop();
+        return;
+      }
+      let node = e.target instanceof Element ? e.target : null;
+      while (node && node !== document.body && node !== document.documentElement) {
+        if (node.matches("video, input, textarea, select, [contenteditable], .mobile-menu-overlay") ||
+            (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) {
+          stop();
+          return;
+        }
+        node = node.parentElement;
+      }
+      e.preventDefault();
+      if (!frame) target = window.scrollY;
+      target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, target + e.deltaY * (e.deltaMode === 1 ? 32 : 1)));
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+    window.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("keydown", stop);
+    window.addEventListener("pointerdown", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("hashchange", stop);
+    window.addEventListener("resize", stop);
+    motion.addEventListener("change", stop);
+    return () => {
+      stop();
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("keydown", stop);
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("hashchange", stop);
+      window.removeEventListener("resize", stop);
+      motion.removeEventListener("change", stop);
+    };
+  }, []);
+}
+
 export default function App() {
+  useSmoothWheel();
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return localStorage.getItem("theme") === "dark";
   });
@@ -799,8 +925,9 @@ export default function App() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Anuj Dubey. All rights reserved.</span>
-          <span>I USE LINUX BTW</span>
+          <span className="footer-linux">I USE LINUX BTW <i aria-hidden="true" /></span>
         </div>
+        <FooterSignature />
       </footer>
     </main>
   );
