@@ -2404,3 +2404,20 @@ footer#contact {
 @media(max-width:1024px){.cert-content{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:768px){.cert-content{grid-template-columns:1fr;}.github-activity{grid-template-columns:1fr;padding:25px 18px;gap:17px;}.github-sticker{max-width:95px;padding:8px;justify-self:start;}.github-sticker strong{font-size:8px;}.github-panel{border-left:0;padding-left:0;}.github-heading>span{margin-left:0;}.github-heading>a{margin-left:auto;}.github-summary{font-size:9px;}}
 @media(prefers-reduced-motion:reduce){.project-preview-card .preview-video{transition:none;}}
+
+/* Original retro monitor artwork already includes its own tilt and border. */
+.github-activity .github-sticker {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  transition: transform 220ms ease;
+}
+.github-sticker img {display:block;width:100%;height:auto;}
+.github-activity .github-sticker:hover {transform:translateY(-3px);}
+@media(max-width:768px){.github-activity .github-sticker{max-width:130px;}}
+@media(prefers-reduced-motion:reduce){.github-activity .github-sticker:hover{transform:none;}}
