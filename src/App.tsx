@@ -28,9 +28,9 @@ const projects = [
     number: "03",
     title: "Cybrion Consulting",
     year: "2025",
-    stack: "React.js, Vite, JavaScript, CSS, EmailJS",
+    stack: "React, Vite, JavaScript, Supabase, PostgreSQL, Vercel",
     description:
-      "Designed and developed an advisory website end-to-end for a cybersecurity consulting firm, from Figma UI design through production deployment on Vercel. Translated Figma designs into responsive React components with custom CSS, integrated EmailJS for direct client inquiries, and managed the complete project lifecycle independently.",
+      "Designed and developed Cybrion Consulting's cybersecurity advisory website from Figma to production on Vercel. Expanded the platform with a Supabase-backed training catalog, course reader, learner accounts, saved lesson and quiz progress, certificate generation and verification, and an administrator dashboard for course and learner management. Built responsive React interfaces, server-side APIs, authentication workflows and client enquiries. Contributing to a protected risk-assessment tools pilot.",
     kind: "cybrion",
     liveUrl: "https://cybrionconsulting.com/",
     githubUrl: "https://github.com/AnujDubeyy/bluecheck-v2",
@@ -49,9 +49,9 @@ const projects = [
 ];
 
 const skills = [
-  ["Languages", "Python, C, JavaScript, HTML/CSS"],
-  ["Databases", "MySQL, MongoDB"],
-  ["Frameworks", "React, Node.js, FastAPI, Flask, WordPress"],
+  ["Languages", "Python, C, JavaScript, TypeScript, HTML/CSS"],
+  ["Databases", "MySQL, MongoDB, PostgreSQL, Supabase, Prisma"],
+  ["Frameworks", "React, Next.js, Node.js, Express, FastAPI, Flask, WordPress"],
   [
     "Developer Tools",
     "Git, Ollama, Google Colab, VS Code, PyCharm, IntelliJ, Docker",
@@ -70,82 +70,62 @@ function SectionNumber({ children }: { children: ReactNode }) {
 
 function ProjectPreview({ kind, isHovered }: { kind: string; isHovered: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
-  let videoSrc = "";
-  let imgSrc = "/assets/cleanupcrew_shot.png";
-  let altText = "";
-  let isComingSoon = false;
-
-  if (kind === "projectpulse") {
-    imgSrc = "/assets/cleanupcrew_shot.png";
-    altText = "ProjectPulse RAG AI Workspace";
-    isComingSoon = true;
-  } else if (kind === "smriti") {
-    videoSrc = "/assets/smriti_video.mp4";
-    altText = "Smriti project demonstration";
-  } else if (kind === "todo") {
-    videoSrc = "/assets/todo_video.mp4";
-    imgSrc = "/assets/todo_shot.png";
-    altText = "To-Do List App";
-  } else if (kind === "cybrion") {
-    videoSrc = "/assets/cybrion_video.mp4";
-    imgSrc = "/assets/cybrion_shot.png";
-    altText = "Cybrion Consulting";
-  }
-
+  const [videoReady, setVideoReady] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [manualPlay, setManualPlay] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const assets: Record<string, { image: string; video?: string; label: string }> = {
+    projectpulse: { image: "/assets/cleanupcrew_shot.png", label: "ProjectPulse RAG AI Workspace" },
+    smriti: { image: "/assets/smriti-poster.svg", video: "/assets/smriti_video.mp4", label: "Smriti project demonstration" },
+    todo: { image: "/assets/todo_shot.png", video: "/assets/todo_video.mp4", label: "To-Do List App" },
+    cybrion: { image: "/assets/cybrion_shot.png", video: "/assets/cybrion_video.mp4", label: "Cybrion Consulting" },
+  };
+  const asset = assets[kind] ?? assets.projectpulse;
+  const comingSoon = kind === "projectpulse";
   useEffect(() => {
-    if (!videoRef.current || !videoSrc) return;
-    if (kind === "smriti") {
-      videoRef.current.play().catch(() => { });
+    const el = frameRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      if (!entry.isIntersecting) setManualPlay(false);
+    }, { threshold: 0.15 });
+    io.observe(el);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setMotionAllowed(!media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => { io.disconnect(); media.removeEventListener("change", update); };
+  }, []);
+  const shouldPlay = Boolean(asset.video && inView && !videoFailed && (manualPlay || (motionAllowed && isHovered)));
+  useEffect(() => {
+    if (!shouldPlay) {
+      setVideoReady(false);
       return;
     }
-    if (isHovered) {
-      videoRef.current.currentTime = 0;
-      videoRef.current.play().catch(() => { });
-    } else {
-      videoRef.current.pause();
-    }
-  }, [isHovered, videoSrc, kind]);
-
-  const showVideo = kind === "smriti" || Boolean(isHovered && videoSrc);
-
+    const video = videoRef.current;
+    if (!video) return;
+    video.play().catch(() => { /* The explicit preview button remains available. */ });
+    return () => video.pause();
+  }, [shouldPlay]);
   return (
-    <div className="project-preview-card">
-      {videoSrc && (
-        <video
-          ref={videoRef}
-          src={videoSrc}
-          loop
-          muted
-          playsInline
-          autoPlay={kind === "smriti"}
-          controls={kind === "smriti"}
-          onError={() => setVideoFailed(true)}
-          className="preview-img"
-          title={altText}
-          preload="auto"
-          style={{ display: showVideo && !videoFailed ? "block" : "none" }}
-        />
+    <div className="project-preview-card" ref={frameRef} onMouseLeave={() => setManualPlay(false)}>
+      <img src={asset.image} alt={asset.label} loading="lazy" decoding="async"
+        className={`preview-img ${comingSoon ? "preview-blurred" : ""}`} />
+      {shouldPlay && (
+        <video ref={videoRef} src={asset.video} muted loop playsInline preload="none"
+          onPlaying={() => setVideoReady(true)} onError={() => { setVideoFailed(true); setVideoReady(false); }}
+          className={`preview-img preview-video ${videoReady ? "preview-video-ready" : ""}`}
+          aria-label={asset.label} />
       )}
-      {kind === "smriti" && videoFailed && (
-        <div className="preview-img" role="img" aria-label="Smriti demo video unavailable" style={{ background: "#10121a", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.8rem", minHeight: "220px", padding: "2rem", textAlign: "center" }}>
-          <strong style={{ fontSize: "1.5rem", letterSpacing: "0.08em" }}>SMRITI</strong>
-          <span>Project demonstration video</span>
-          <span style={{ fontSize: "0.8rem", opacity: 0.7 }}>Video currently unavailable</span>
-        </div>
+      {asset.video && !videoFailed && (
+        <button type="button" className="preview-play" aria-label={manualPlay ? "Stop video preview" : "Play video preview"}
+          onClick={() => setManualPlay((previous) => !previous)}>
+          {manualPlay ? "■" : "▶"}
+        </button>
       )}
-      {!showVideo && kind !== "smriti" && (
-        <img
-          src={imgSrc}
-          alt={altText}
-          className={`preview-img ${isComingSoon ? "preview-blurred" : ""}`}
-        />
-      )}
-      {isComingSoon && (
-        <div className="simple-coming-soon-overlay">
-          <span>COMING SOON</span>
-        </div>
-      )}
+      {comingSoon && <div className="simple-coming-soon-overlay"><span>COMING SOON</span></div>}
     </div>
   );
 }
@@ -184,6 +164,81 @@ function ProjectCard({ project }: { project: (typeof projects)[number] }) {
     </article>
   );
 }
+
+type ContributionDay = { date: string; count: number; level: number };
+
+function GitHubActivity() {
+  const root = useRef<HTMLElement>(null);
+  const [days, setDays] = useState<ContributionDay[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch("https://github-contributions-api.jogruber.de/v4/AnujDubeyy?y=last", { signal: controller.signal });
+        if (!response.ok) throw new Error("Contribution request failed");
+        const data = await response.json();
+        if (!Array.isArray(data.contributions)) throw new Error("Invalid data");
+        const valid = data.contributions.filter((d: ContributionDay) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isInteger(d.count) && d.count >= 0 &&
+          Number.isInteger(d.level) && d.level >= 0 && d.level <= 4
+        ).sort((a: ContributionDay, b: ContributionDay) => a.date.localeCompare(b.date));
+        if (!valid.length) throw new Error("Empty data");
+        setDays(valid);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { observer.disconnect(); void load(); }
+    }, { rootMargin: "300px" });
+    observer.observe(el);
+    return () => { observer.disconnect(); controller.abort(); };
+  }, []);
+  const first = days?.[0] ? new Date(days[0].date + "T00:00:00Z") : null;
+  const start = first ? first.getTime() - first.getUTCDay() * 86400000 : 0;
+  const dated = days?.map(d => {
+    const date = new Date(d.date + "T00:00:00Z");
+    const index = Math.round((date.getTime() - start) / 86400000);
+    return { ...d, week: Math.floor(index / 7), weekday: index % 7, month: date.getUTCMonth(), dateObj: date };
+  }) ?? [];
+  const columns = dated.length ? dated[dated.length - 1].week + 1 : 53;
+  const labels = dated.filter((d, index) => index === 0 || d.month !== dated[index - 1].month).filter((d, i, arr) => i === 0 || d.week > arr[i - 1].week + 1);
+  return (
+    <section className="github-activity" ref={root} aria-label="GitHub activity">
+      <a className="github-sticker" href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer">
+        <span className="github-sticker-screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.73 2.64 1.23 3.28.94.1-.73.4-1.23.72-1.51-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.78 10.78 0 0 1 5.62 0c2.14-1.46 3.09-1.16 3.09-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.32-2.64 5.27-5.15 5.55.41.35.77 1.03.77 2.08v3.1c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg></span>
+        <strong>@AnujDubeyy</strong><span className="github-barcode" aria-hidden="true" />
+      </a>
+      <div className="github-panel">
+        <div className="github-heading"><h2>// GITHUB_ACTIVITY</h2><span>365 DAYS OF BUILDING THINGS.</span><a href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer" aria-label="Open GitHub profile">↗</a></div>
+        {days ? <div className="github-calendar-scroll">
+          <svg className="github-calendar" viewBox={`0 0 ${columns * 13 + 35} 117`} role="img" aria-label="GitHub contribution calendar for the last year">
+            {labels.map(d => <text key={d.date} x={35 + d.week * 13} y="11">{d.dateObj.toLocaleString("en", { month: "short", timeZone: "UTC" })}</text>)}
+            {[["Mon", 1], ["Wed", 3], ["Fri", 5]].map(([label, row]) => <text key={label} x="0" y={26 + Number(row) * 13}>{label}</text>)}
+            {dated.map(d => <rect key={d.date} className={`contribution-level-${d.level}`} x={35 + d.week * 13} y={18 + d.weekday * 13} width="10" height="10" rx="1"><title>{d.date}: {d.count} contributions</title></rect>)}
+          </svg>
+        </div> : <p className="github-loading">{failed ? "Activity unavailable — view my GitHub profile." : "Loading contribution activity…"}</p>}
+        <div className="github-summary"><span>{days ? `> ${days.reduce((sum, d) => sum + d.count, 0).toLocaleString("en-IN")} CONTRIBUTIONS IN THE LAST YEAR.` : "PUBLIC GITHUB ACTIVITY"}</span><span className="github-legend">LESS {Array.from({ length: 5 }, (_, i) => <i key={i} className={`contribution-level-${i}`} />)} MORE</span></div>
+      </div>
+    </section>
+  );
+}
+
+function LanternMark({ className = "" }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 100 100" aria-hidden="true" fill="none">
+    <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="7"/>
+    <circle cx="50" cy="50" r="23" stroke="currentColor" strokeWidth="8"/>
+    <path d="M25 25H75L69 35H31ZM31 65H69L75 75H25Z" fill="currentColor"/>
+  </svg>;
+}
+
+const awsBadges = [
+  { title: "AWS Academy Cloud Foundations", image: "https://images.credly.com/images/e3541a0c-dd4a-4820-8052-5001006efc85/blob", link: "https://www.credly.com/badges/1c06d1f0-138d-426c-b2de-0d991d42ab5a/public_url", description: "Core AWS services, cloud concepts, architecture, pricing and support." },
+  { title: "AWS Academy Cloud Architecting", image: "https://images.credly.com/images/fcafd0c9-42da-4703-a191-0c397203dc1b/blob", link: "https://www.credly.com/badges/3a3c9cc2-b5e8-4330-ae5c-03db6c8d666a/public_url", description: "Designing AWS cloud solutions, infrastructure and architectural best practices." }
+];
 
 function FooterSignature() {
   const stage = useRef<HTMLDivElement>(null);
@@ -235,7 +290,8 @@ function FooterSignature() {
   return (
     <div className="footer-signature" ref={stage}>
       <svg className="footer-wordmark" viewBox="0 0 1200 258" role="img" aria-label="Anuj Dubey">
-        <text x="600" y="224" textAnchor="middle" textLength="1180" lengthAdjust="spacingAndGlyphs">ANUJ DUBEY</text>
+        <defs><path id="signature-arc" d="M 10 232 Q 600 200 1190 232" /></defs>
+        <text textLength="1180" lengthAdjust="spacingAndGlyphs"><textPath href="#signature-arc" startOffset="50%" textAnchor="middle">ANUJ DUBEY</textPath></text>
       </svg>
       <svg className="footer-wireframe" viewBox="0 0 1200 142" fill="none" aria-hidden="true">
         <g stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke">
@@ -644,10 +700,10 @@ export default function App() {
       <section className="hero page-section" id="home" onMouseEnter={() => setActiveSection("home")}>
         <div className="hero-copy">
           <div className="hero-title">
-            <img src="/assets/Hello People, Anuj Here.png" alt="Hello PEOPLE ANUJ HERE" className="hero-title-img" />
+            <img src="/assets/Hello People, Anuj Here.png" alt="Hello PEOPLE ANUJ HERE" className="hero-title-img" fetchPriority="high" decoding="async" />
           </div>
           <p className="intro">
-            I’m a full-stack developer based in Mumbai who can design, build, and ship products, with growing expertise in AI/ML.
+            I’m a full-stack developer based in Mumbai who designs, builds and ships web applications, developer tools and AI-powered products.
           </p>
           <div className="social-row">
             <a
@@ -688,7 +744,7 @@ export default function App() {
           <div className="corner corner-br" />
           <img
             src="/assets/anuj-halftone.jpeg"
-            alt="Halftone portrait of Anuj Dubey"
+            alt="Halftone portrait of Anuj Dubey" fetchPriority="high" decoding="async"
           />
           <div className="portrait-sticker">
             In LARPest days,
@@ -724,7 +780,7 @@ export default function App() {
             title="The Dark Side of the Moon - Pink Floyd"
             aria-label="Listen to The Dark Side of the Moon on Spotify"
           >
-            <img src="/assets/darksideofthemoon.png" alt="Dark Side of the Moon - Pink Floyd" />
+            <img src="/assets/darksideofthemoon.png" alt="Dark Side of the Moon - Pink Floyd" loading="lazy" decoding="async" />
           </a>
           <p>
             EST.
@@ -807,6 +863,7 @@ export default function App() {
         </div>
       </section>
 
+      <GitHubActivity />
       <div className="split-row">
         <section
           className={`education page-section ${eduIsDark ? "section-dark-theme" : "section-light-theme"}`}
@@ -909,6 +966,7 @@ export default function App() {
             ))}
           </dl>
           <div className="skills-stamp">
+            <LanternMark className="lantern-skills" />
 
             <strong>
               TOOLS
@@ -966,11 +1024,14 @@ export default function App() {
               ↗
             </a>
           </article>
-          <div className="planet-orbit" aria-hidden="true">
-            <div className="orbit-line" />
-            <img src="/assets/earthspin.gif" alt="" />
-            <b>×</b>
-          </div>
+          {awsBadges.map(badge => (
+            <article className="certificate aws-certificate" key={badge.title}>
+              <img src={badge.image} alt={badge.title + " training badge"} loading="lazy" decoding="async" width="110" height="110" />
+              <div><span>◎ AWS Academy / Training Badge</span><h3>{badge.title}</h3><p>{badge.description}</p>
+                <a className="credential-link" href={badge.link} target="_blank" rel="noreferrer">View credential ↗</a>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -991,7 +1052,7 @@ export default function App() {
             <b>↗</b>
           </a>
           <div className="footer-portrait">
-            <img src="/assets/anuj-halftone.jpeg" alt="Anuj Dubey" />
+            <img src="/assets/anuj-halftone.jpeg" alt="Anuj Dubey" loading="lazy" decoding="async" />
           </div>
           <div className="footer-links">
             <a href="#home">Home</a>
@@ -1037,6 +1098,7 @@ export default function App() {
           <span>© 2026 Anuj Dubey. All rights reserved.</span>
           <span className="footer-linux">I USE LINUX BTW <i aria-hidden="true" /></span>
         </div>
+        <div className="footer-lantern" aria-hidden="true"><LanternMark /></div>
         <FooterSignature />
       </footer>
     </main>
