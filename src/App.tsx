@@ -197,12 +197,25 @@ function FooterSignature() {
       frame = 0;
       const rect = el.getBoundingClientRect();
       const viewport = window.innerHeight;
-      const progress = motion.matches ? 1 : Math.max(0, Math.min(1,
-        (viewport - rect.top) / Math.max(1, Math.min(rect.height, viewport))
+      // Track the whole closing scene, reaching the resting position at
+      // the actual document bottom even when the footer is taller than a screen.
+      const footer = el.closest("footer");
+      const footerTop = footer?.getBoundingClientRect().top ?? rect.top;
+      const distanceToEnd = Math.max(0,
+        document.documentElement.scrollHeight - viewport - window.scrollY);
+      const range = Math.max(1, Math.min(viewport * 0.85, rect.height * 1.45));
+      const reveal = Math.max(0, Math.min(1, (viewport - rect.top) / range));
+      const remaining = motion.matches || distanceToEnd <= 2 ? 0 :
+        Math.min(1, distanceToEnd / range, 1 - reveal * 0.35);
+      const nameTravel = Math.min(220, rect.height * 0.72);
+      const globeTravel = Math.min(320, rect.height * 0.98);
+      el.style.setProperty("--signature-shift", `${remaining * nameTravel}px`);
+      el.style.setProperty("--globe-shift", `${remaining * globeTravel}px`);
+      el.style.setProperty("--signature-scale", String(1 - remaining * 0.095));
+      const curtain = motion.matches ? 0 : Math.max(0, Math.min(1,
+        Math.min((footerTop + viewport * 0.1) / (viewport * 0.9), distanceToEnd / range)
       ));
-      const remaining = (1 - progress) ** 2;
-      el.style.setProperty("--signature-shift", `${remaining * 42}px`);
-      el.style.setProperty("--globe-shift", `${remaining * 76}px`);
+      footer?.style.setProperty("--contact-drift", `${-curtain * Math.min(126, viewport * 0.14)}px`);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(render);
@@ -240,7 +253,7 @@ function FooterSignature() {
   );
 }
 
-// Ease discrete mouse-wheel steps; leave touch, trackpads, zoom and keyboard native.
+// Ease vertical desktop wheel and trackpad input; leave touch, zoom and keyboard native.
 function useSmoothWheel() {
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -266,13 +279,12 @@ function useSmoothWheel() {
         lastTime = 0;
         return;
       }
-      const step = distance * (1 - Math.exp(-elapsed / 82));
+      const step = distance * (1 - Math.exp(-elapsed / 145));
       window.scrollTo({ top: current + Math.sign(distance) * Math.max(1, Math.abs(step)), behavior: "instant" });
       frame = requestAnimationFrame(tick);
     };
     const wheel = (e: WheelEvent) => {
-      const discrete = e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 80 && Number.isInteger(e.deltaY));
-      if (motion.matches || !pointer.matches || !discrete || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > 0 || !e.cancelable || e.defaultPrevented) {
+      if (motion.matches || !pointer.matches || !e.deltaY || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.cancelable || e.defaultPrevented) {
         stop();
         return;
       }
@@ -287,7 +299,7 @@ function useSmoothWheel() {
       }
       e.preventDefault();
       if (!frame) target = window.scrollY;
-      target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, target + e.deltaY * (e.deltaMode === 1 ? 32 : 1)));
+      target = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, target + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1)));
       if (!frame) frame = requestAnimationFrame(tick);
     };
     window.addEventListener("wheel", wheel, { passive: false });

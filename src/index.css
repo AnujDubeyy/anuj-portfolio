@@ -2249,6 +2249,12 @@ footer#contact {
   background: #080808;
   padding-bottom: 0;
   scroll-margin-top: 80px;
+  overflow: hidden;
+  --contact-drift: 0px;
+}
+#contact .footer-main,
+#contact .footer-bottom {
+  transform: translate3d(0, var(--contact-drift), 0);
 }
 #contact .contact-card {
   color: #080808;
@@ -2280,6 +2286,7 @@ footer#contact {
   margin-top: 8px;
   --signature-shift: 0px;
   --globe-shift: 0px;
+  --signature-scale: 1;
 }
 .footer-wordmark {
   display: block;
@@ -2291,7 +2298,9 @@ footer#contact {
   font-family: "Anton", Impact, "Arial Narrow", sans-serif;
   font-weight: 400;
   font-size: 266px;
-  transform: translate3d(0, var(--signature-shift), 0);
+  transform: translate3d(0, var(--signature-shift), 0) scale(var(--signature-scale));
+  transform-origin: center bottom;
+  will-change: transform;
 }
 .footer-wireframe {
   display: block;
@@ -2300,6 +2309,7 @@ footer#contact {
   margin: -2.2% auto 0;
   color: #d8ff24;
   transform: translate3d(0, var(--globe-shift), 0);
+  will-change: transform;
 }
 @media (max-width: 768px) {
   #contact .footer-bottom {
@@ -2313,7 +2323,9 @@ footer#contact {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .footer-wordmark, .footer-wireframe {
+  .footer-wordmark, .footer-wireframe,
+  #contact .footer-main, #contact .footer-bottom {
     transform: none;
+    will-change: auto;
   }
 }
