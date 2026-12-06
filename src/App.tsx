@@ -235,7 +235,7 @@ function FooterSignature() {
   return (
     <div className="footer-signature" ref={stage}>
       <svg className="footer-wordmark" viewBox="0 0 1200 258" role="img" aria-label="Anuj Dubey">
-        <text x="600" y="224" textAnchor="middle" textLength="1180" lengthAdjust="spacingAndGlyphs">ANUJ DUBEY.</text>
+        <text x="600" y="224" textAnchor="middle" textLength="1180" lengthAdjust="spacingAndGlyphs">ANUJ DUBEY</text>
       </svg>
       <svg className="footer-wireframe" viewBox="0 0 1200 142" fill="none" aria-hidden="true">
         <g stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke">
@@ -322,8 +322,106 @@ function useSmoothWheel() {
   }, []);
 }
 
+// Keep scroll-linked depth independent of existing hover transforms.
+function usePageParallax() {
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const hero = document.querySelector<HTMLElement>(".hero");
+    type MotionKind = "hero" | "reveal" | "float" | "preview";
+    const groups: { selector: string; kind: MotionKind; amount: number }[] = [
+      { selector: ".hero-title", kind: "hero", amount: 66 },
+      { selector: ".hero-portrait", kind: "hero", amount: -48 },
+      { selector: ".hero-aside", kind: "hero", amount: 95 },
+      { selector: ".about-heading, .projects-heading, .inline-heading", kind: "reveal", amount: 34 },
+      { selector: ".project-card", kind: "reveal", amount: 30 },
+      { selector: ".project-preview-card", kind: "preview", amount: 0.045 },
+      { selector: ".book-stack", kind: "float", amount: 32 },
+      { selector: ".skills-stamp", kind: "float", amount: -25 },
+      { selector: ".planet-orbit", kind: "float", amount: 34 },
+    ];
+    const items = groups.flatMap(({ selector, kind, amount }) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector)).map((el) => ({
+        el, kind, amount, previous: 0,
+      }))
+    );
+    const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+    let frame = 0;
+    const clear = () => {
+      items.forEach((item) => {
+        item.el.style.removeProperty("--page-parallax-y");
+        item.el.style.removeProperty("--preview-parallax-y");
+        item.el.removeAttribute("data-page-parallax");
+        item.previous = 0;
+      });
+    };
+    const render = () => {
+      frame = 0;
+      if (motion.matches) {
+        clear();
+        return;
+      }
+      const viewport = Math.max(1, window.innerHeight);
+      const factor = mobile.matches ? 0.55 : 1;
+      const heroRect = hero?.getBoundingClientRect();
+      const heroProgress = heroRect
+        ? clamp(-heroRect.top / Math.max(1, heroRect.height), 0, 1)
+        : 0;
+      // Read all positions before updating styles. The previous offset is
+      // subtracted from the bounds to avoid feeding motion back into itself.
+      const offsets = items.map((item) => {
+        const { el, kind, amount, previous } = item;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return 0;
+        if (kind === "hero") return heroProgress * amount * factor;
+        const top = rect.top - (kind === "preview" ? 0 : previous);
+        const center = top + rect.height / 2;
+        if (kind === "reveal") {
+          const progress = clamp((viewport - top) / (viewport * 0.40), 0, 1);
+          return (1 - progress) * amount * factor;
+        }
+        const depth = clamp((center - viewport / 2) / (viewport * 0.65), -1, 1);
+        if (kind === "preview") return depth * rect.height * amount * factor;
+        return depth * amount * factor;
+      });
+      items.forEach((item, index) => {
+        const offset = offsets[index];
+        item.el.setAttribute("data-page-parallax", item.kind);
+        item.el.style.setProperty(
+          item.kind === "preview" ? "--preview-parallax-y" : "--page-parallax-y",
+          `${offset.toFixed(2)}px`
+        );
+        item.previous = offset;
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    render();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("load", schedule);
+    motion.addEventListener("change", schedule);
+    mobile.addEventListener("change", schedule);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    if (hero) observer?.observe(hero);
+    if (document.body) observer?.observe(document.body);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("load", schedule);
+      motion.removeEventListener("change", schedule);
+      mobile.removeEventListener("change", schedule);
+      clear();
+    };
+  }, []);
+}
+
 export default function App() {
   useSmoothWheel();
+  usePageParallax();
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return localStorage.getItem("theme") === "dark";
   });

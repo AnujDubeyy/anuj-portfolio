@@ -2329,3 +2329,27 @@ footer#contact {
     will-change: auto;
   }
 }
+
+
+/* Site-wide editorial depth. Individual translate/scale properties compose
+   with the existing rotations, card hovers and theme animations. */
+[data-page-parallax="hero"],
+[data-page-parallax="reveal"],
+[data-page-parallax="float"] {
+  translate: 0 var(--page-parallax-y, 0px);
+}
+
+/* Move the image inside its clipped frame, never video controls or overlays. */
+.project-preview-card[data-page-parallax="preview"] > img.preview-img {
+  translate: 0 var(--preview-parallax-y, 0px);
+  scale: 1.12;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-page-parallax],
+  .project-preview-card[data-page-parallax="preview"] > img.preview-img {
+    translate: none;
+    scale: none;
+  }
+}
