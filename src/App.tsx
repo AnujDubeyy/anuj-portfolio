@@ -1,4 +1,8 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from "react";
+
+const ContributionCalendar = lazy(() => import("./ContributionCalendar").catch(() => ({
+  default: () => <p className="github-loading">Activity unavailable — view my GitHub profile.</p>,
+})));
 
 const projects = [
   {
@@ -76,11 +80,11 @@ function ProjectPreview({ kind, isHovered }: { kind: string; isHovered: boolean 
   const [inView, setInView] = useState(false);
   const [manualPlay, setManualPlay] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
-  const assets: Record<string, { image: string; video?: string; label: string }> = {
-    projectpulse: { image: "/assets/cleanupcrew_shot.png", label: "ProjectPulse RAG AI Workspace" },
-    smriti: { image: "/assets/smriti-poster.svg", video: "/assets/smriti_video.mp4", label: "Smriti project demonstration" },
-    todo: { image: "/assets/todo_shot.png", video: "/assets/todo_video.mp4", label: "To-Do List App" },
-    cybrion: { image: "/assets/cybrion_shot.png", video: "/assets/cybrion_video.mp4", label: "Cybrion Consulting" },
+  const assets: Record<string, { image: string; smallImage?: string; width: number; height: number; video?: string; label: string }> = {
+    projectpulse: { image: "/assets/cleanupcrew_shot.webp", smallImage: "/assets/cleanupcrew_shot-480.webp", width: 960, height: 600, label: "ProjectPulse RAG AI Workspace" },
+    smriti: { image: "/assets/smriti-poster.svg", width: 960, height: 540, video: "/assets/smriti_video.mp4", label: "Smriti project demonstration" },
+    todo: { image: "/assets/todo_shot.webp", smallImage: "/assets/todo_shot-480.webp", width: 960, height: 600, video: "/assets/todo_video.mp4", label: "To-Do List App" },
+    cybrion: { image: "/assets/cybrion_shot.webp", smallImage: "/assets/cybrion_shot-480.webp", width: 960, height: 600, video: "/assets/cybrion_video.mp4", label: "Cybrion Consulting" },
   };
   const asset = assets[kind] ?? assets.projectpulse;
   const comingSoon = kind === "projectpulse";
@@ -111,7 +115,10 @@ function ProjectPreview({ kind, isHovered }: { kind: string; isHovered: boolean 
   }, [shouldPlay]);
   return (
     <div className="project-preview-card" ref={frameRef} onMouseLeave={() => setManualPlay(false)}>
-      <img src={asset.image} alt={asset.label} loading="lazy" decoding="async"
+      <img src={asset.image}
+        srcSet={asset.smallImage ? `${asset.smallImage} 480w, ${asset.image} 960w` : undefined}
+        sizes="(max-width: 768px) calc(100vw - 67px), (max-width: 1024px) calc(50vw - 60px), 355px"
+        width={asset.width} height={asset.height} alt={asset.label} loading="lazy" decoding="async"
         className={`preview-img ${comingSoon ? "preview-blurred" : ""}`} />
       {shouldPlay && (
         <video ref={videoRef} src={asset.video} muted loop playsInline preload="none"
@@ -165,47 +172,23 @@ function ProjectCard({ project }: { project: (typeof projects)[number] }) {
   );
 }
 
-type ContributionDay = { date: string; count: number; level: number };
-
 function GitHubActivity() {
   const root = useRef<HTMLElement>(null);
-  const [days, setDays] = useState<ContributionDay[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
+
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const response = await fetch("https://github-contributions-api.jogruber.de/v4/AnujDubeyy?y=last", { signal: controller.signal });
-        if (!response.ok) throw new Error("Contribution request failed");
-        const data = await response.json();
-        if (!Array.isArray(data.contributions)) throw new Error("Invalid data");
-        const valid = data.contributions.filter((d: ContributionDay) =>
-          /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isInteger(d.count) && d.count >= 0 &&
-          Number.isInteger(d.level) && d.level >= 0 && d.level <= 4
-        ).sort((a: ContributionDay, b: ContributionDay) => a.date.localeCompare(b.date));
-        if (!valid.length) throw new Error("Empty data");
-        setDays(valid);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    };
+    const section = root.current;
+    if (!section) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { observer.disconnect(); void load(); }
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setNearViewport(true);
     }, { rootMargin: "300px" });
-    observer.observe(el);
-    return () => { observer.disconnect(); controller.abort(); };
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
-  const first = days?.[0] ? new Date(days[0].date + "T00:00:00Z") : null;
-  const start = first ? first.getTime() - first.getUTCDay() * 86400000 : 0;
-  const dated = days?.map(d => {
-    const date = new Date(d.date + "T00:00:00Z");
-    const index = Math.round((date.getTime() - start) / 86400000);
-    return { ...d, week: Math.floor(index / 7), weekday: index % 7, month: date.getUTCMonth(), dateObj: date };
-  }) ?? [];
-  const columns = dated.length ? dated[dated.length - 1].week + 1 : 53;
-  const labels = dated.filter((d, index) => index === 0 || d.month !== dated[index - 1].month).filter((d, i, arr) => i === 0 || d.week > arr[i - 1].week + 1);
+
+  const loading = <p className="github-loading">Loading contribution activity…</p>;
   return (
     <section className="github-activity" ref={root} aria-label="GitHub activity">
       <a className="github-sticker" href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer" aria-label="Visit Anuj Dubey on GitHub">
@@ -213,14 +196,9 @@ function GitHubActivity() {
       </a>
       <div className="github-panel">
         <div className="github-heading"><h2>// GITHUB_ACTIVITY</h2><span>365 DAYS OF BUILDING THINGS.</span><a href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer" aria-label="Open GitHub profile">↗</a></div>
-        {days ? <div className="github-calendar-scroll">
-          <svg className="github-calendar" viewBox={`0 0 ${columns * 13 + 35} 117`} role="img" aria-label="GitHub contribution calendar for the last year">
-            {labels.map(d => <text key={d.date} x={35 + d.week * 13} y="11">{d.dateObj.toLocaleString("en", { month: "short", timeZone: "UTC" })}</text>)}
-            {[["Mon", 1], ["Wed", 3], ["Fri", 5]].map(([label, row]) => <text key={label} x="0" y={26 + Number(row) * 13}>{label}</text>)}
-            {dated.map(d => <rect key={d.date} className={`contribution-level-${d.level}`} x={35 + d.week * 13} y={18 + d.weekday * 13} width="10" height="10" rx="1"><title>{d.date}: {d.count} contributions</title></rect>)}
-          </svg>
-        </div> : <p className="github-loading">{failed ? "Activity unavailable — view my GitHub profile." : "Loading contribution activity…"}</p>}
-        <div className="github-summary"><span>{days ? `> ${days.reduce((sum, d) => sum + d.count, 0).toLocaleString("en-IN")} CONTRIBUTIONS IN THE LAST YEAR.` : "PUBLIC GITHUB ACTIVITY"}</span><span className="github-legend">LESS {Array.from({ length: 5 }, (_, i) => <i key={i} className={`contribution-level-${i}`} />)} MORE</span></div>
+        <Suspense fallback={loading}>
+          {nearViewport ? <ContributionCalendar /> : loading}
+        </Suspense>
       </div>
     </section>
   );
@@ -274,7 +252,7 @@ function FooterSignature() {
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(render);
     };
-    render();
+    schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     motion.addEventListener("change", schedule);
@@ -441,7 +419,11 @@ function usePageParallax() {
       });
       items.forEach((item, index) => {
         const offset = offsets[index];
-        item.el.setAttribute("data-page-parallax", item.kind);
+        if (!item.el.hasAttribute("data-page-parallax")) {
+          item.el.setAttribute("data-page-parallax", item.kind);
+        } else if (offset === item.previous) {
+          return;
+        }
         item.el.style.setProperty(
           item.kind === "preview" ? "--preview-parallax-y" : "--page-parallax-y",
           `${offset.toFixed(2)}px`
@@ -452,7 +434,7 @@ function usePageParallax() {
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(render);
     };
-    render();
+    schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("load", schedule);
@@ -633,7 +615,7 @@ export default function App() {
     <main>
       <nav className="topbar" aria-label="Main navigation">
         <a className="brand-orbit" href="#home" aria-label="Home" onClick={closeMobileMenu}>
-          <img src="/assets/earthspin.gif" alt="" />
+          <img src="/assets/earthspin.webp" width="64" height="64" alt="" decoding="async" fetchPriority="low" />
         </a>
         <div className="nav-links desktop-nav">
           <a href="#home" className={activeSection === "home" ? "nav-active" : ""}>Home</a>
@@ -696,7 +678,16 @@ export default function App() {
       <section className="hero page-section" id="home" onMouseEnter={() => setActiveSection("home")}>
         <div className="hero-copy">
           <div className="hero-title">
-            <img src="/assets/Hello People, Anuj Here.png" alt="Hello PEOPLE ANUJ HERE" className="hero-title-img" fetchPriority="high" decoding="async" />
+            <img
+              src="/assets/hero-title.webp"
+              srcSet="/assets/hero-title-640.webp 640w, /assets/hero-title.webp 1040w"
+              sizes="(max-width: 768px) calc(100vw - 36px), (max-width: 1024px) calc(55vw - 42px), 520px"
+              width="1040"
+              height="871"
+              alt="Hello PEOPLE ANUJ HERE"
+              className="hero-title-img"
+              fetchPriority="high"
+            />
           </div>
           <p className="intro">
             I’m a full-stack developer based in Mumbai who designs, builds and ships web applications, developer tools and AI-powered products.
@@ -741,8 +732,13 @@ export default function App() {
           <div className="corner corner-bl" />
           <div className="corner corner-br" />
           <img
-            src="/assets/anuj-halftone.jpeg"
-            alt="Halftone portrait of Anuj Dubey" fetchPriority="high" decoding="async"
+            src="/assets/anuj-halftone.webp"
+            srcSet="/assets/anuj-halftone-440.webp 440w, /assets/anuj-halftone.webp 800w"
+            sizes="(max-width: 768px) calc(100vw - 52px), (max-width: 1024px) calc(45vw - 56px), 465px"
+            width="800"
+            height="1101"
+            alt="Halftone portrait of Anuj Dubey"
+            decoding="async"
           />
           <div className="portrait-sticker">
             In LARPest days,
@@ -778,7 +774,7 @@ export default function App() {
             title="The Dark Side of the Moon - Pink Floyd"
             aria-label="Listen to The Dark Side of the Moon on Spotify"
           >
-            <img src="/assets/darksideofthemoon.png" alt="Dark Side of the Moon - Pink Floyd" loading="lazy" decoding="async" />
+            <img src="/assets/darksideofthemoon.png" width="341" height="273" alt="Dark Side of the Moon - Pink Floyd" loading="lazy" decoding="async" />
           </a>
           <p>
             EST.
@@ -1050,7 +1046,7 @@ export default function App() {
             <b>↗</b>
           </a>
           <div className="footer-portrait">
-            <img src="/assets/anuj-halftone.jpeg" alt="Anuj Dubey" loading="lazy" decoding="async" />
+            <img src="/assets/anuj-halftone-240.webp" width="240" height="330" alt="Anuj Dubey" loading="lazy" decoding="async" />
           </div>
           <div className="footer-links">
             <a href="#home">Home</a>

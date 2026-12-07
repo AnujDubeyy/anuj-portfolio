@@ -1,10 +1,11 @@
 {
-  "description": "Create visually stunning websites that replicate provided designs with precision, incorporating engaging microanimations for an enhanced user experience.",
+  "description": "Portfolio of Anuj Dubey, a full-stack developer in Mumbai building web applications, developer tools, and AI-powered products.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
-  }
+  },
+  "title": "Anuj Dubey | Full-Stack Developer"
 }

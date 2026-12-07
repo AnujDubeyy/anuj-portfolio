@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/gif" href="/assets/earthspin.gif" />
-    <title>AnDu</title>
+    <link rel="icon" type="image/png" href="/assets/earth-icon.png" />
+    <link rel="preload" as="image" type="image/webp" fetchpriority="high"
+      imagesrcset="/assets/hero-title-640.webp 640w, /assets/hero-title.webp 1040w"
+      imagesizes="(max-width: 768px) calc(100vw - 36px), (max-width: 1024px) calc(55vw - 42px), 520px" />
+    <link rel="preload" as="image" type="image/webp" media="(min-width: 769px)" fetchpriority="high"
+      imagesrcset="/assets/anuj-halftone-440.webp 440w, /assets/anuj-halftone.webp 800w"
+      imagesizes="(max-width: 1024px) calc(45vw - 56px), 465px" />
+    <title><!-- figma:title --></title>
   </head>
   <body>
     <div id="root"></div>
