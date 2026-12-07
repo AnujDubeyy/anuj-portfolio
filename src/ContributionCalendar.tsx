@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-type ContributionDay = { date: string count: number level: number }
+type ContributionDay = { date: string; count: number; level: number }
 
 export default function ContributionCalendar() {
   const [days, setDays] = useState<ContributionDay[] | null>(null)

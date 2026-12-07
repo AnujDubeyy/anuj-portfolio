@@ -2467,3 +2467,17 @@ footer#contact {
   .github-activity .github-sticker {max-width: 130px;}
   .github-panel {padding-left: 0;}
 }
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  body {
+    cursor: url("./assets/cursor.svg") 2 2, auto;
+  }
+
+  a[href], button:enabled, .preview-play {
+    cursor: url("./assets/cursor-link.svg") 2 2, pointer;
+  }
+
+  p, h1, h2, h3, input, textarea, [contenteditable="true"] {
+    cursor: text;
+  }
+}
