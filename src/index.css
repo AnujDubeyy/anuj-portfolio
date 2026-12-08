@@ -2474,7 +2474,7 @@ footer#contact {
   }
 
   a[href], button:enabled, .preview-play {
-    cursor: url("./assets/cursor-link.svg") 2 2, pointer;
+    cursor: url("./assets/cursor-link.svg") 9 3, pointer;
   }
 
   p, h1, h2, h3, input, textarea, [contenteditable="true"] {
