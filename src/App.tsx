@@ -195,7 +195,7 @@ function GitHubActivity() {
         <img src="/assets/github-sticker.webp" alt="Retro GitHub monitor sticker, @AnujDubeyy" width="191" height="185" loading="lazy" decoding="async" />
       </a>
       <div className="github-panel">
-        <div className="github-heading"><h2>// GITHUB_ACTIVITY</h2><span>365 DAYS OF BUILDING THINGS.</span><a href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer" aria-label="Open GitHub profile">↗</a></div>
+        <div className="github-heading"><h2>// GITHUB_ACTIVITY</h2><a href="https://github.com/AnujDubeyy" target="_blank" rel="noreferrer" aria-label="Open GitHub profile">↗</a></div>
         <Suspense fallback={loading}>
           {nearViewport ? <ContributionCalendar /> : loading}
         </Suspense>
@@ -370,7 +370,6 @@ function usePageParallax() {
       { selector: ".project-card", kind: "reveal", amount: 30 },
       { selector: ".project-preview-card", kind: "preview", amount: 0.045 },
       { selector: ".book-stack", kind: "float", amount: 32 },
-      { selector: ".skills-stamp", kind: "float", amount: -25 },
       { selector: ".planet-orbit", kind: "float", amount: 34 },
     ];
     const items = groups.flatMap(({ selector, kind, amount }) =>
@@ -884,7 +883,6 @@ export default function App() {
               <SectionNumber>03</SectionNumber>
               <h2 className="blue-swipe">EDUCATION</h2>
             </div>
-            <span className="plus-box">+</span>
           </div>
           <div className="education-layout">
             <div className="book-stack" aria-hidden="true">
@@ -949,7 +947,6 @@ export default function App() {
                 <h2>SKILLS</h2>
               </div>
             </div>
-            <span className="plus-box">+</span>
           </div>
           <dl>
             {skills.map(([label, value]) => (
@@ -959,15 +956,6 @@ export default function App() {
               </div>
             ))}
           </dl>
-          <div className="skills-stamp">
-            <LanternMark className="lantern-skills" />
-
-            <strong>
-              TOOLS
-              <br />
-              I USE
-            </strong>
-          </div>
         </section>
       </div>
 
@@ -998,7 +986,6 @@ export default function App() {
               <h2>CERTIFICATIONS</h2>
             </div>
           </div>
-          <span className="plus-box">+</span>
         </div>
         <div className="cert-content">
           <article className="certificate">

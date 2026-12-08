@@ -1258,16 +1258,7 @@ footer h2 {
   color: #080808 !important;
 }
 
-.section-dark-theme .plus-box {
-  border-color: #ffffff !important;
-  color: #ffffff !important;
-}
 
-.section-dark-theme:hover > .inline-heading .plus-box {
-  background: #ffffff !important;
-  color: #080808 !important;
-  border-color: #ffffff !important;
-}
 
 /* Education List & Cards */
 .section-dark-theme .education-list article {
@@ -1311,10 +1302,6 @@ footer h2 {
   font-weight: 500 !important;
 }
 
-.section-dark-theme .skills-stamp strong {
-  background: #d8ff24 !important;
-  color: #080808 !important;
-}
 
 /* Certifications Dark Theme */
 .section-dark-theme .certificate {
@@ -1391,16 +1378,7 @@ footer h2 {
   color: #f5f5f1 !important;
 }
 
-.section-light-theme .plus-box {
-  border-color: #080808 !important;
-  color: #080808 !important;
-}
 
-.section-light-theme:hover > .inline-heading .plus-box {
-  background: #080808 !important;
-  color: #f5f5f1 !important;
-  border-color: #080808 !important;
-}
 
 .section-light-theme .education-list article {
   border-color: #080808 !important;
@@ -1443,10 +1421,6 @@ footer h2 {
   font-weight: 500 !important;
 }
 
-.section-light-theme .skills-stamp strong {
-  background: #d8ff24 !important;
-  color: #080808 !important;
-}
 
 .section-light-theme .certificate {
   border-color: #080808 !important;
@@ -1497,21 +1471,7 @@ footer h2 {
   transform: rotate(-2deg);
 }
 
-.plus-box {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border: 1px solid;
-  font-size: 17px;
-  transition: color 180ms ease, background 180ms ease, transform 180ms ease;
-}
 
-section:hover>.inline-heading .plus-box {
-  color: var(--paper);
-  background: var(--ink);
-  transform: rotate(45deg);
-}
 
 .education-layout {
   margin: 35px 0 0 -36px;
@@ -1613,27 +1573,8 @@ section:hover>.inline-heading .plus-box {
   margin: 0;
 }
 
-.skills-stamp {
-  margin-top: 23px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-  gap: 14px;
-  transform: rotate(-4deg);
-}
 
-.skills-stamp .mini-portrait {
-  width: 54px;
-  height: 67px;
-}
 
-.skills-stamp strong {
-  padding: 8px;
-  background: #d8ff24;
-  color: #080808;
-  font: 25px/0.8 "Bebas Neue", sans-serif;
-  transform: rotate(-4deg);
-}
 
 .certifications {
   min-height: 430px;
@@ -2100,15 +2041,7 @@ footer h2 span {
     line-height: 1.5;
   }
 
-  .skills-stamp {
-    margin-top: 20px;
-    justify-content: flex-end;
-  }
 
-  .skills-stamp strong {
-    font-size: 22px;
-    padding: 6px 10px;
-  }
 
   /* Certifications */
   .certifications {
@@ -2375,8 +2308,7 @@ footer#contact {
 .github-panel {min-width:0;border-left:1px solid var(--ink);padding-left:20px;}
 .github-heading {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
 .github-heading h2 {font-family:"IBM Plex Mono",monospace;font-size:14px;letter-spacing:.04em;font-weight:600;margin:0;}
-.github-heading>span {margin-left:auto;border:1px solid currentColor;padding:3px 7px;font-size:9px;}
-.github-heading>a {border:1px solid currentColor;padding:0 5px;font-size:17px;}
+.github-heading>a {margin-left:auto;border:1px solid currentColor;padding:0 5px;font-size:17px;}
 .github-calendar-scroll {overflow-x:auto;scrollbar-width:thin;}
 .github-calendar {display:block;width:100%;min-width:510px;height:auto;}
 .github-calendar text {fill:var(--ink);font-size:9px;font-family:"IBM Plex Mono",monospace;}
@@ -2403,12 +2335,10 @@ footer#contact {
 .aws-certificate h3 {margin-top:7px;}
 .aws-certificate p:last-of-type {padding-left:0;margin-top:8px;}
 .credential-link {display:inline-block;margin-top:10px;text-decoration:underline;font-size:10px;}
-.lantern-skills {width:55px;height:55px;color:#087b48;transform:rotate(-8deg);}
-.section-dark-theme .lantern-skills {color:#56ce7c;}
 .footer-lantern {display:flex;justify-content:flex-end;margin:8px 0 -8px;pointer-events:none;}
 .footer-lantern svg {width:28px;height:28px;color:#65d68d;opacity:.8;}
 @media(max-width:1024px){.cert-content{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:768px){.cert-content{grid-template-columns:1fr;}.github-activity{grid-template-columns:1fr;padding:25px 18px;gap:17px;}.github-sticker{max-width:95px;padding:8px;justify-self:start;}.github-sticker strong{font-size:8px;}.github-panel{border-left:0;padding-left:0;}.github-heading>span{margin-left:0;}.github-heading>a{margin-left:auto;}.github-summary{font-size:9px;}}
+@media(max-width:768px){.cert-content{grid-template-columns:1fr;}.github-activity{grid-template-columns:1fr;padding:25px 18px;gap:17px;}.github-sticker{max-width:95px;padding:8px;justify-self:start;}.github-sticker strong{font-size:8px;}.github-panel{border-left:0;padding-left:0;}.github-summary{font-size:9px;}}
 @media(prefers-reduced-motion:reduce){.project-preview-card .preview-video{transition:none;}}
 
 /* Original retro monitor artwork already includes its own tilt and border. */
@@ -2470,11 +2400,11 @@ footer#contact {
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   body {
-    cursor: url("./assets/cursor.svg") 2 2, auto;
+    cursor: url("./assets/cursor.svg") 9 2, auto;
   }
 
   a[href], button:enabled, .preview-play {
-    cursor: url("./assets/cursor-link.svg") 9 3, pointer;
+    cursor: pointer;
   }
 
   p, h1, h2, h3, input, textarea, [contenteditable="true"] {
