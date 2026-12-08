@@ -2400,7 +2400,7 @@ footer#contact {
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   body {
-    cursor: url("./assets/cursor.svg") 9 2, auto;
+    cursor: url("./assets/cursor.svg") 3 2, auto;
   }
 
   a[href], button:enabled, .preview-play {
